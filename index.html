@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimeIt — Le Chronomètre Qui Ne Se Réinitialise Jamais</title>
+    <meta name="description" content="Chaque session s'ajoute à un total infini. Suivez votre temps qui ne se réinitialise jamais sur iPhone, iPad, Mac et Apple Watch.">
+    <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --cyan: rgb(33, 254, 240);
+            --purple: rgb(207, 112, 234);
+            --bg: #000;
+            --text: #fff;
+            --text-dim: rgba(255, 255, 255, 0.4);
+            --text-mid: rgba(255, 255, 255, 0.6);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Oxanium', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .stars { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        .star { position: absolute; border-radius: 50%; background: white; animation: starPulse var(--dur) ease-in-out infinite; opacity: 0; }
+        @keyframes starPulse { 0%, 100% { opacity: 0.05; } 50% { opacity: var(--peak); } }
+
+        .page { position: relative; z-index: 1; }
+        section { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 24px; }
+
+        .hero { text-align: center; min-height: 100vh; min-height: 100dvh; padding: 60px 24px 48px; }
+        .hero-title { font-size: clamp(42px, 9vw, 78px); font-weight: 200; letter-spacing: 4px; line-height: 1.1; margin-bottom: 8px; opacity: 0; animation: fadeUp 1s ease 0.2s forwards; }
+        .hero-title span { color: var(--cyan); }
+        .hero-tagline { font-size: clamp(12px, 2vw, 15px); font-weight: 400; letter-spacing: 3px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 48px; opacity: 0; animation: fadeUp 1s ease 0.4s forwards; }
+
+        .pyramid-wrapper { opacity: 0; animation: fadeUp 1s ease 0.6s forwards; position: relative; display: flex; flex-direction: column; align-items: center; }
+        .pyramid-glow { position: absolute; width: 300px; height: 300px; background: radial-gradient(circle, rgba(33, 254, 240, 0.06) 0%, transparent 70%); border-radius: 50%; pointer-events: none; filter: blur(40px); top: 50%; left: 50%; transform: translate(-50%, -50%); transition: background 0.4s ease; }
+        .pyramid-glow.purple { background: radial-gradient(circle, rgba(207, 112, 234, 0.06) 0%, transparent 70%); }
+        .pyramid-mode-label { font-size: clamp(14px, 2.5vw, 18px); font-weight: 600; letter-spacing: 5px; text-transform: uppercase; margin-bottom: 24px; transition: color 0.4s ease; }
+        .mode-cyan { color: var(--cyan); }
+        .mode-purple { color: var(--purple); }
+        .pyramid-container { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .pyramid-row { display: flex; justify-content: center; align-items: baseline; letter-spacing: 3px; transition: color 0.4s ease; }
+        .pyramid-row .value { font-weight: 400; }
+        .pyramid-row .unit { font-weight: 300; margin-left: 4px; }
+        .pyr-years  { font-size: clamp(17px, 2.8vw, 22px); }
+        .pyr-months { font-size: clamp(19px, 3.2vw, 25px); }
+        .pyr-weeks  { font-size: clamp(22px, 3.6vw, 28px); }
+        .pyr-days   { font-size: clamp(26px, 4.2vw, 33px); }
+        .pyr-timer  { font-size: clamp(38px, 8vw, 56px); font-weight: 700; color: var(--cyan); letter-spacing: 4px; font-variant-numeric: tabular-nums; transition: color 0.4s ease; }
+        .dim { color: var(--text-dim); }
+        .lit { color: var(--text); }
+
+        .hero-bottom { margin-top: 48px; opacity: 0; animation: fadeUp 1s ease 1.0s forwards; display: flex; flex-direction: column; align-items: center; }
+        .hero-desc { font-size: clamp(14px, 2.2vw, 17px); font-weight: 300; color: var(--text-mid); max-width: 480px; line-height: 1.6; margin-bottom: 32px; }
+        .app-store-badge { display: inline-block; transition: transform 0.2s ease; }
+        .app-store-badge:hover { transform: scale(1.05); }
+        .app-store-badge img { height: 54px; }
+
+        .features-section { min-height: auto; padding: 100px 24px; }
+        .section-label { font-size: 12px; font-weight: 600; letter-spacing: 4px; color: var(--purple); text-transform: uppercase; margin-bottom: 16px; text-align: center; }
+        .section-heading { font-size: clamp(22px, 4vw, 32px); font-weight: 300; text-align: center; margin-bottom: 12px; letter-spacing: 2px; }
+        .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; max-width: 900px; width: 100%; margin-top: 48px; }
+        .feature-card { border: 1px solid rgba(255, 255, 255, 0.06); background: rgba(255, 255, 255, 0.02); border-radius: 16px; padding: 32px 28px; transition: border-color 0.3s ease, background 0.3s ease; }
+        .feature-card:hover { border-color: rgba(33, 254, 240, 0.15); background: rgba(33, 254, 240, 0.02); }
+        .feature-icon { font-size: 28px; margin-bottom: 16px; }
+        .feature-title { font-size: 16px; font-weight: 600; letter-spacing: 1px; margin-bottom: 8px; }
+        .feature-desc { font-size: 13px; font-weight: 300; color: var(--text-mid); line-height: 1.7; }
+
+        .devices-section { min-height: auto; padding: 100px 24px; text-align: center; }
+        .devices-row { display: flex; justify-content: center; align-items: center; gap: clamp(24px, 5vw, 56px); margin-top: 40px; flex-wrap: wrap; }
+        .device-item { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .device-icon { font-size: 36px; opacity: 0.8; }
+        .device-label { font-size: 12px; font-weight: 500; letter-spacing: 2px; color: var(--text-dim); }
+        .devices-note { font-size: 14px; font-weight: 300; color: var(--purple); margin-top: 32px; letter-spacing: 1px; }
+
+        .download-section { min-height: 70vh; text-align: center; }
+        .final-title { font-size: clamp(24px, 5vw, 40px); font-weight: 200; letter-spacing: 3px; margin-bottom: 12px; }
+        .final-sub { font-size: 15px; font-weight: 300; color: var(--text-mid); margin-bottom: 48px; max-width: 400px; }
+        .slogan { margin-top: 80px; font-size: clamp(13px, 2vw, 16px); font-weight: 300; letter-spacing: 3px; color: var(--text-dim); }
+        .slogan span { color: var(--purple); }
+
+        .footer { text-align: center; padding: 40px 24px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+        .footer-links { display: flex; gap: 24px; justify-content: center; margin-bottom: 16px; }
+        .footer-links a { font-size: 12px; font-weight: 400; color: var(--text-dim); text-decoration: none; letter-spacing: 1px; transition: color 0.2s ease; }
+        .footer-links a:hover { color: var(--cyan); }
+        .footer-copy { font-size: 11px; color: rgba(255, 255, 255, 0.2); }
+
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.8s ease, transform 0.8s ease; }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        @media (max-width: 480px) { section { padding: 60px 18px; } .hero { padding: 48px 18px 36px; } .features-grid { grid-template-columns: 1fr; } .pyramid-container { gap: 8px; } }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+
+    <div class="page">
+
+        <section class="hero">
+            <h1 class="hero-title">Time<span>It</span></h1>
+            <div class="hero-tagline">Le Chronomètre Qui Ne Se Réinitialise Jamais</div>
+
+            <div class="pyramid-wrapper">
+                <div class="pyramid-glow" id="pyramidGlow"></div>
+                <div class="pyramid-mode-label mode-cyan" id="modeLabel">SESSION 101</div>
+                <div class="pyramid-container">
+                    <div class="pyramid-row pyr-years dim" id="rowYears">
+                        <span class="value" id="valYears">0</span>
+                        <span class="unit"> ans</span>
+                    </div>
+                    <div class="pyramid-row pyr-months dim" id="rowMonths">
+                        <span class="value" id="valMonths">0</span>
+                        <span class="unit"> mois</span>
+                    </div>
+                    <div class="pyramid-row pyr-weeks dim" id="rowWeeks">
+                        <span class="value" id="valWeeks">0</span>
+                        <span class="unit"> semaines</span>
+                    </div>
+                    <div class="pyramid-row pyr-days dim" id="rowDays">
+                        <span class="value" id="valDays">0</span>
+                        <span class="unit"> jours</span>
+                    </div>
+                    <div class="pyramid-row pyr-timer" id="rowTimer">
+                        <span id="valTimer">00:00:00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hero-bottom">
+                <p class="hero-desc">Chaque session que vous complétez s'ajoute à un total infini. Votre temps ne se réinitialise jamais.</p>
+                <a href="https://apps.apple.com/app/timeit-endless-stopwatch/id6758744216" class="app-store-badge" aria-label="Télécharger sur l'App Store">
+                    <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Télécharger sur l'App Store">
+                </a>
+            </div>
+        </section>
+
+        <section class="features-section">
+            <div class="reveal">
+                <div class="section-label">Conçu Différemment</div>
+                <div class="section-heading">Tout ce qu'il vous faut, rien de superflu</div>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card reveal">
+                    <div class="feature-icon">⏱</div>
+                    <div class="feature-title">Sessions</div>
+                    <div class="feature-desc">Chaque session est enregistrée avec sa date et sa durée. Regroupez-les par jours, semaines, mois ou années. Votre historique, toujours disponible.</div>
+                </div>
+                <div class="feature-card reveal">
+                    <div class="feature-icon">🔔</div>
+                    <div class="feature-title">Rappels</div>
+                    <div class="feature-desc">Ponctuels ou récurrents. Choisissez les jours, choisissez l'heure. Vous oubliez de commencer ? Les rappels de suivi insistent jusqu'à ce que vous le fassiez.</div>
+                </div>
+                <div class="feature-card reveal">
+                    <div class="feature-icon">⏸</div>
+                    <div class="feature-title">Activité en Direct</div>
+                    <div class="feature-desc">Votre session en cours s'affiche sur votre écran de verrouillage. Mettez en pause et reprenez sans ouvrir l'app. Toujours à portée de regard.</div>
+                </div>
+                <div class="feature-card reveal">
+                    <div class="feature-icon">🔀</div>
+                    <div class="feature-title">Double Chronométrage</div>
+                    <div class="feature-desc">Chronométrez deux activités en même temps. Lancez les deux chronomètres, alternez entre eux, contrôlez chacun de manière indépendante.</div>
+                </div>
+                <div class="feature-card reveal">
+                    <div class="feature-icon">⌚</div>
+                    <div class="feature-title">Apple Watch</div>
+                    <div class="feature-desc">Entièrement indépendant. Pas besoin d'iPhone. Démarrez des sessions depuis votre poignet et tout se synchronise automatiquement.</div>
+                </div>
+                <div class="feature-card reveal">
+                    <div class="feature-icon">☁️</div>
+                    <div class="feature-title">Synchronisé Partout</div>
+                    <div class="feature-desc">iPhone, iPad, Mac et Apple Watch. Un compte, un abonnement, tous vos appareils. Rien n'est jamais perdu.</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="devices-section">
+            <div class="reveal">
+                <div class="section-label">Un Abonnement</div>
+                <div class="section-heading">Chaque appareil. Toujours synchronisé.</div>
+            </div>
+            <div class="devices-row reveal">
+                <div class="device-item">
+                    <div class="device-icon">📱</div>
+                    <div class="device-label">iPhone</div>
+                </div>
+                <div class="device-item">
+                    <div class="device-icon">📱</div>
+                    <div class="device-label">iPad</div>
+                </div>
+                <div class="device-item">
+                    <div class="device-icon">💻</div>
+                    <div class="device-label">Mac</div>
+                </div>
+                <div class="device-item">
+                    <div class="device-icon">⌚</div>
+                    <div class="device-label">Apple Watch</div>
+                </div>
+            </div>
+            <div class="devices-note reveal">App Apple Watch Entièrement Indépendante</div>
+        </section>
+
+        <section class="download-section">
+            <div class="reveal">
+                <div class="final-title">Commencez à chronométrer votre temps</div>
+                <p class="final-sub">Gratuit pour commencer. Une activité, 30 sessions, aucune limite de temps. Passez à Pro quand vous êtes prêt.</p>
+                <a href="https://apps.apple.com/app/timeit-endless-stopwatch/id6758744216" class="app-store-badge" aria-label="Télécharger sur l'App Store">
+                    <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Télécharger sur l'App Store">
+                </a>
+                <div class="slogan">Chronométrez ce que vous voulez. Chronométrez en sessions. <span>Chronométrez pour toujours.</span></div>
+            </div>
+        </section>
+
+        <div class="footer">
+            <div class="footer-links">
+                <a href="https://timeitsupport.github.io/TimeIt-Support-FR/">Assistance</a>
+            </div>
+            <div class="footer-copy">&copy; 2026 TimeIt. Tous droits réservés.</div>
+        </div>
+
+    </div>
+
+    <script>
+        (function() {
+            const c = document.getElementById('stars');
+            for (let i = 0; i < 120; i++) {
+                const s = document.createElement('div');
+                s.classList.add('star');
+                s.style.left = Math.random() * 100 + '%';
+                s.style.top = Math.random() * 100 + '%';
+                const sz = 1 + Math.random() * 2;
+                s.style.width = sz + 'px';
+                s.style.height = sz + 'px';
+                s.style.setProperty('--dur', (2 + Math.random() * 4) + 's');
+                s.style.setProperty('--peak', (0.3 + Math.random() * 0.7).toFixed(2));
+                s.style.animationDelay = Math.random() * 5 + 's';
+                c.appendChild(s);
+            }
+        })();
+
+        const reveals = document.querySelectorAll('.reveal');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.15 });
+        reveals.forEach(el => observer.observe(el));
+
+        const SEC_PER_MIN   = 60;
+        const SEC_PER_HOUR  = 3600;
+        const SEC_PER_DAY   = 86400;
+        const SEC_PER_WEEK  = 604800;
+        const SEC_PER_MONTH = 2628000;
+        const SEC_PER_YEAR  = 31536000;
+
+        const ALL_TIME_BASE = SEC_PER_YEAR + (3 * SEC_PER_MONTH) + (2 * SEC_PER_WEEK) + (4 * SEC_PER_DAY) + (7 * SEC_PER_HOUR) + (42 * SEC_PER_MIN) + 18;
+        const startTime = Date.now();
+        let mode = 'session';
+
+        const modeLabel   = document.getElementById('modeLabel');
+        const rowYears    = document.getElementById('rowYears');
+        const rowMonths   = document.getElementById('rowMonths');
+        const rowWeeks    = document.getElementById('rowWeeks');
+        const rowDays     = document.getElementById('rowDays');
+        const valYears    = document.getElementById('valYears');
+        const valMonths   = document.getElementById('valMonths');
+        const valWeeks    = document.getElementById('valWeeks');
+        const valDays     = document.getElementById('valDays');
+        const valTimer    = document.getElementById('valTimer');
+        const rowTimer    = document.getElementById('rowTimer');
+        const pyramidGlow = document.getElementById('pyramidGlow');
+
+        function setMode(m) {
+            mode = m;
+            if (mode === 'session') {
+                modeLabel.textContent = 'SESSION 101';
+                modeLabel.className = 'pyramid-mode-label mode-cyan';
+                rowTimer.style.color = 'var(--cyan)';
+                pyramidGlow.classList.remove('purple');
+            } else {
+                modeLabel.textContent = 'TEMPS TOTAL';
+                modeLabel.className = 'pyramid-mode-label mode-purple';
+                rowTimer.style.color = 'var(--purple)';
+                pyramidGlow.classList.add('purple');
+            }
+        }
+
+        setInterval(() => {
+            setMode(mode === 'session' ? 'alltime' : 'session');
+        }, 3000);
+
+        function breakdown(totalSec) {
+            let r = Math.floor(Math.max(0, totalSec));
+            const y = Math.floor(r / SEC_PER_YEAR);  r %= SEC_PER_YEAR;
+            const mo = Math.floor(r / SEC_PER_MONTH); r %= SEC_PER_MONTH;
+            const w = Math.floor(r / SEC_PER_WEEK);   r %= SEC_PER_WEEK;
+            const d = Math.floor(r / SEC_PER_DAY);    r %= SEC_PER_DAY;
+            const h = Math.floor(r / SEC_PER_HOUR);   r %= SEC_PER_HOUR;
+            const m = Math.floor(r / SEC_PER_MIN);
+            const s = r % SEC_PER_MIN;
+            return { y, mo, w, d, h, m, s };
+        }
+
+        function pad(n) { return n.toString().padStart(2, '0'); }
+
+        function tick() {
+            const elapsed = (Date.now() - startTime) / 1000;
+            const total = mode === 'session' ? elapsed : ALL_TIME_BASE + elapsed;
+            const b = breakdown(total);
+
+            valYears.textContent = b.y;
+            valMonths.textContent = b.mo;
+            valWeeks.textContent = b.w;
+            valDays.textContent = b.d;
+            valTimer.textContent = pad(b.h) + ':' + pad(b.m) + ':' + pad(b.s);
+
+            rowYears.className  = 'pyramid-row pyr-years '  + (b.y > 0 ? 'lit' : 'dim');
+            rowMonths.className = 'pyramid-row pyr-months ' + (b.mo > 0 ? 'lit' : 'dim');
+            rowWeeks.className  = 'pyramid-row pyr-weeks '  + (b.w > 0 ? 'lit' : 'dim');
+            rowDays.className   = 'pyramid-row pyr-days '   + (b.d > 0 ? 'lit' : 'dim');
+
+            requestAnimationFrame(tick);
+        }
+
+        requestAnimationFrame(tick);
+    </script>
+</body>
+</html>
